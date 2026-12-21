@@ -40,11 +40,12 @@ class JobSearchPage {
         await expect(searchInput).toBeVisible();
         await searchInput.fill(keyword);
 
-        const suggestion = this.page.locator(locators.list.suggestion).filter({ hasText: keyword });
+        const suggestion = this.page.locator(locators.list.suggestion).filter({ has: this.page.locator(`[title="${keyword}"]`) });
+        
         await suggestion.click();
 
         await this.page.locator(locators.button.searchButton).click();
-        await expect(this.page).toHaveURL(/qa-engineer-jobs/);
+        await expect(this.page).toHaveURL(/qa-testing-jobs/);
     }
 
     async verifyJobResults() {

@@ -5,7 +5,7 @@ test('Search Jobs and Apply Multiple Filters', async ({ page }) => {
 
     const jobSearchPage = new JobSearchPage(page);
 
-    const keyword = 'QA Engineer';
+    const keyword = 'QA testing';
     const location = 'Bengaluru';
     const salary = '10-15 Lakhs';
     const freshnessDays = 3;
