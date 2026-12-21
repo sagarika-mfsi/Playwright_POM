@@ -3,36 +3,27 @@ const { JobSearchPage } = require('../pageObjects/JobSearchPage.js');
 
 test('Search Jobs and Apply Multiple Filters', async ({ page }) => {
 
-    const jobKeyword = 'QA Engineer';
+    const jobSearchPage = new JobSearchPage(page);
+
+    const keyword = 'QA Engineer';
     const location = 'Bengaluru';
     const salary = '10-15 Lakhs';
     const freshnessDays = 3;
-    const expectedFilterCount = 3;
-
-    const jobSearchPage = new JobSearchPage(page);
 
     await page.goto('https://www.naukri.com/');
     await expect(page).toHaveTitle('Jobs - Recruitment - Job Search - Employment - Job Vacancies - Naukri.com');
 
-    await jobSearchPage.searchJob(jobKeyword);
+    await jobSearchPage.searchJob(keyword);
+    const initialJobCount = await jobSearchPage.verifyJobResults();
 
-    const initialJobCount = await jobSearchPage.getInitialJobCount();
+    await jobSearchPage.applyLocationFilter(location);
+    await jobSearchPage.applySalaryFilter(salary);
+    await jobSearchPage.applyFreshnessFilter(freshnessDays);
 
-    expect(initialJobCount).toBeGreaterThan(0);
-
-    await jobSearchPage.selectLocation(location);
-
-    await jobSearchPage.selectSalary(salary);
-
-    await jobSearchPage.selectFreshness(freshnessDays);
-
-    await jobSearchPage.verifyAppliedFilters(expectedFilterCount);
-
+    await jobSearchPage.verifyAppliedFilterCount(3);
     await jobSearchPage.clearAllFilters();
 
-    await jobSearchPage.verifyFiltersCleared();
-
-    await jobSearchPage.verifyJobCountRestored(initialJobCount);
+    await jobSearchPage.verifyFiltersCleared(initialJobCount); 
 });
 
 

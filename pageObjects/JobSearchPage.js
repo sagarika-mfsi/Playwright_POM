@@ -1,132 +1,119 @@
 const { expect } = require('@playwright/test');
 
 const locators = {
-
-    search: {
+    input: {
         searchInput: 'Enter skills / designations / companies',
+        locationCheckbox: (location) => `input[id*="chk-${location}-city"]`,
+        salaryCheckbox: (salary) => `input[id="chk-${salary}-ctcFilter-"]`
+    },
+
+    label: {
+        locationLabel: (location) => `label[for*="chk-${location}-city"]`,
+        salaryLabel: (salary) => `label[for="chk-${salary}-ctcFilter-"]`
+    },
+    list: {
         suggestion: '.suggestor-drop-layer li',
-        searchButton: '.qsbSubmit'
+        freshnessOption: (days) => `li[title="Last ${days} days"]`
+    },
+
+    button: {
+        searchButton: '.qsbSubmit',
+        freshnessFilter: '#filter-freshness',
+        appliedFilters: 'button[aria-controls="applied-filters"]',
+        removeAll: 'button',
+        appliedCount: 'button[aria-controls="applied-filters"]',
     },
 
     jobResults: {
         jobCards: '.srp-jobtuple-wrapper'
-    },
-
-    filters: {
-        locationLabel: (location) => `label[for*="chk-${location}-city"]`,
-        locationCheckbox: (location) => `input[id*="chk-${location}-city"]`,
-
-        salaryLabel: (salary) => `label[for="chk-${salary}-ctcFilter-"]`,
-        salaryCheckbox: (salary) => `input[id="chk-${salary}-ctcFilter-"]`,
-
-        freshnessFilter: '#filter-freshness',
-        freshnessOption: (days) => `li[title="Last ${days} days"]`,
-
-        appliedFilters: 'button[aria-controls="applied-filters"]',
-
-        appliedCount: 'button[aria-controls="applied-filters"]',
-
-        removeAll: 'button'
     }
 };
 
-const assertions = {
-
-    searchInputVisible: (locator) => expect(locator).toBeVisible(),
-
-    jobCardsVisible: (locator) => expect(locator.first()).toBeVisible(),
-
-    locationSelected: (locator) => expect(locator).toBeChecked(),
-
-    salarySelected: (locator) => expect(locator).toBeChecked(),
-
-    appliedFilterCount: (locator, count) => expect(locator).toHaveText(`Applied (${count})`),
-
-    filtersCleared: (locator) => expect(locator).toBeHidden(),
-
-    jobCountRestored: (locator, count) => expect(locator).toHaveCount(count)
-};
-
 class JobSearchPage {
-
     constructor(page) {
         this.page = page;
-
-        this.searchInput = page.getByRole('textbox', { name: locators.search.searchInput });
-
-        this.suggestion = page.locator(locators.search.suggestion);
-
-        this.searchButton = page.locator(locators.search.searchButton);
-
-        this.jobCards = page.locator(locators.jobResults.jobCards);
-
-        this.appliedFilters = page.locator(locators.filters.appliedCount);
     }
 
     async searchJob(keyword) {
 
-        await assertions.searchInputVisible(this.searchInput);
+        const searchInput = this.page.getByRole('textbox', { name: locators.input.searchInput });
+        await expect(searchInput).toBeVisible();
+        await searchInput.fill(keyword);
 
-        await this.searchInput.fill(keyword);
+        const suggestion = this.page.locator(locators.list.suggestion).filter({ hasText: keyword });
+        await suggestion.click();
 
-        await this.suggestion.filter({ hasText: new RegExp(`^${keyword}$`, 'i') }).click();
-
-        await this.searchButton.click();
-
-        await assertions.jobCardsVisible(this.jobCards);
-
+        await this.page.locator(locators.button.searchButton).click();
+        await expect(this.page).toHaveURL(/qa-engineer-jobs/);
     }
 
-    async getInitialJobCount() {
-        return await this.jobCards.count();
+    async verifyJobResults() {
+
+        const jobCards = this.page.locator(locators.jobResults.jobCards);
+        await expect(jobCards.first()).toBeVisible();
+
+        const initialJobCount = await jobCards.count();
+        expect(initialJobCount).toBeGreaterThan(0);
+
+        return initialJobCount;
     }
 
-    async selectLocation(location) {
+    async applyLocationFilter(location) {
 
-        const locationCheckbox = this.page.locator(locators.filters.locationCheckbox(location));
-        const locationLabel = this.page.locator(locators.filters.locationLabel(location));
+        const locationCheckbox = this.page.locator(locators.input.locationCheckbox(location));
+
+        const locationLabel = this.page.locator(locators.label.locationLabel(location));
 
         if (!(await locationCheckbox.isChecked())) {
             await locationLabel.click();
         }
 
-        await assertions.locationSelected(locationCheckbox);
+        await expect(locationCheckbox).toBeChecked();
     }
 
-    async selectSalary(salary) {
+    async applySalaryFilter(salary) {
 
-        const salaryCheckbox = this.page.locator(locators.filters.salaryCheckbox(salary));
-        const salaryLabel = this.page.locator(locators.filters.salaryLabel(salary));
+        const salaryCheckbox = this.page.locator(locators.input.salaryCheckbox(salary));
+
+        const salaryLabel = this.page.locator(locators.label.salaryLabel(salary));
 
         if (!(await salaryCheckbox.isChecked())) {
             await salaryLabel.click();
         }
 
-        await assertions.salarySelected(salaryCheckbox);
+        await expect(salaryCheckbox).toBeChecked();
     }
 
-    async selectFreshness(days) {
-        await this.page.locator(locators.filters.freshnessFilter).click();
-        await this.page.locator(locators.filters.freshnessOption(days)).click();
+    async applyFreshnessFilter(days) {
+
+        await this.page.locator(locators.button.freshnessFilter).click();
+        await this.page.locator(locators.list.freshnessOption(days)).click();
     }
 
-    async verifyAppliedFilters(count) {
-        await assertions.appliedFilterCount(this.appliedFilters, count);
+    async verifyAppliedFilterCount(count) {
+
+        const appliedFilters = this.page.locator(locators.button.appliedFilters);
+        await expect(appliedFilters).toHaveText(`Applied (${count})`);
     }
 
     async clearAllFilters() {
 
-        await this.page.locator(locators.filters.appliedFilters).click();
+        await this.page.locator(locators.button.appliedFilters).click();
         await this.page.getByRole('button', { name: 'Remove All' }).click();
     }
 
-    async verifyFiltersCleared() {
-        await assertions.filtersCleared(this.appliedFilters);
-    }
+    async verifyFiltersCleared(initialJobCount) {
 
-    async verifyJobCountRestored(initialCount) {
-        await assertions.jobCountRestored(this.jobCards, initialCount);
+        const appliedFilters = this.page.locator(locators.button.appliedFilters);
+        await expect(appliedFilters).toBeHidden();
+
+        const jobCards = this.page.locator(locators.jobResults.jobCards);
+        await expect(jobCards).toHaveCount(initialJobCount);
+
+        const totalJobs = await jobCards.count();
+        for (let i = 0; i < totalJobs; i++) {
+            await expect(jobCards.nth(i)).toBeVisible();
+        }
     }
 }
-
 module.exports = { JobSearchPage };
