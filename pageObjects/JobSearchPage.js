@@ -13,7 +13,7 @@ const locators = {
     },
     list: {
         suggestion: '.suggestor-drop-layer li',
-        freshnessOption: (days) => `li[title="Last ${days} days"]`
+        freshnessOption: (days) => `a[data-id="filter-freshness-${days}"]`
     },
 
     button: {
@@ -72,12 +72,10 @@ class JobSearchPage {
         if (!expectedState && await locationCheckbox.isChecked()) {
             await locationLabel.click();
         }
-
-        await expect(locationCheckbox).toBeChecked();
         await expect(locationCheckbox).toHaveJSProperty('checked', expectedState);
     }
 
-    async applySalaryFilter(salary, expectedSalary) {
+    async applySalaryFilter(salary, expectedState) {
 
         const salaryCheckbox = this.page.locator(locators.input.salaryCheckbox(salary));
 
@@ -91,15 +89,17 @@ class JobSearchPage {
             await salaryLabel.click();
         }
 
-        await expect(salaryCheckbox).toHaveJSProperty('checked', expectedSalary);
+        await expect(salaryCheckbox).toHaveJSProperty('checked', expectedState);
     }
 
-    async applyFreshnessFilter(days, expectedText) {
+    async applyFreshnessFilter(days) {
 
+        await this.page.locator(locators.button.freshnessFilter).scrollIntoViewIfNeeded();
         await this.page.locator(locators.button.freshnessFilter).click();
+
         await this.page.locator(locators.list.freshnessOption(days)).click();
 
-        await expect(this.page.getByText(expectedText)).toBeVisible();
+        await expect(this.page.getByRole('button', { name: `Last ${days} days` })).toBeVisible();
     }
 
     async verifyAppliedFilterCount(expectedCount) {

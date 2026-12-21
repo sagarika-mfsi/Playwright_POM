@@ -5,7 +5,7 @@ test('Search Jobs and Apply Multiple Filters', async ({ page }) => {
 
     const jobSearchPage = new JobSearchPage(page);
 
-    const keyword = 'QA Testing';
+    const keyword = 'QA testing';
     const expectedUrl = /qa-testing-jobs/;
     const location = 'Bengaluru';
     const freshnessDays = 3;
@@ -19,7 +19,7 @@ test('Search Jobs and Apply Multiple Filters', async ({ page }) => {
     await jobSearchPage.searchJob(keyword, expectedUrl);
     const initialJobCount = await jobSearchPage.verifyJobResults(expectedMinimumJobs);
 
-    await jobSearchPage.applyLocationFilter(location,true);
+    await jobSearchPage.applyLocationFilter(location, true);
     await jobSearchPage.applySalaryFilter(salary, true);
     await jobSearchPage.applyFreshnessFilter(freshnessDays);
 
