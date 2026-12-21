@@ -34,67 +34,78 @@ class JobSearchPage {
         this.page = page;
     }
 
-    async searchJob(keyword) {
+    async searchJob(keyword, expectedUrl) {
 
         const searchInput = this.page.getByRole('textbox', { name: locators.input.searchInput });
         await expect(searchInput).toBeVisible();
         await searchInput.fill(keyword);
 
         const suggestion = this.page.locator(locators.list.suggestion).filter({ has: this.page.locator(`[title="${keyword}"]`) });
-        
+
         await suggestion.click();
 
         await this.page.locator(locators.button.searchButton).click();
-        await expect(this.page).toHaveURL(/qa-testing-jobs/);
+        await expect(this.page).toHaveURL(expectedUrl);
     }
 
-    async verifyJobResults() {
+    async verifyJobResults(expectedMinimumCount) {
 
         const jobCards = this.page.locator(locators.jobResults.jobCards);
-        await expect(jobCards.first()).toBeVisible();
+        await expect(jobCards).not.toHaveCount(0);
 
-        const initialJobCount = await jobCards.count();
-        expect(initialJobCount).toBeGreaterThan(0);
+        const actualCount = await jobCards.count();
+        expect(actualCount).toBeGreaterThan(0);
+        expect(actualCount).toBeGreaterThanOrEqual(expectedMinimumCount);
 
-        return initialJobCount;
+        return actualCount;
     }
 
-    async applyLocationFilter(location) {
+    async applyLocationFilter(location, expectedState) {
 
         const locationCheckbox = this.page.locator(locators.input.locationCheckbox(location));
 
         const locationLabel = this.page.locator(locators.label.locationLabel(location));
 
-        if (!(await locationCheckbox.isChecked())) {
+        if (expectedState && !(await locationCheckbox.isChecked())) {
+            await locationLabel.click();
+        }
+        if (!expectedState && await locationCheckbox.isChecked()) {
             await locationLabel.click();
         }
 
         await expect(locationCheckbox).toBeChecked();
+        await expect(locationCheckbox).toHaveJSProperty('checked', expectedState);
     }
 
-    async applySalaryFilter(salary) {
+    async applySalaryFilter(salary, expectedSalary) {
 
         const salaryCheckbox = this.page.locator(locators.input.salaryCheckbox(salary));
 
         const salaryLabel = this.page.locator(locators.label.salaryLabel(salary));
 
-        if (!(await salaryCheckbox.isChecked())) {
+        if (expectedState && !(await salaryCheckbox.isChecked())) {
             await salaryLabel.click();
         }
 
-        await expect(salaryCheckbox).toBeChecked();
+        if (!expectedState && await salaryCheckbox.isChecked()) {
+            await salaryLabel.click();
+        }
+
+        await expect(salaryCheckbox).toHaveJSProperty('checked', expectedSalary);
     }
 
-    async applyFreshnessFilter(days) {
+    async applyFreshnessFilter(days, expectedText) {
 
         await this.page.locator(locators.button.freshnessFilter).click();
         await this.page.locator(locators.list.freshnessOption(days)).click();
+
+        await expect(this.page.getByText(expectedText)).toBeVisible();
     }
 
-    async verifyAppliedFilterCount(count) {
+    async verifyAppliedFilterCount(expectedCount) {
 
         const appliedFilters = this.page.locator(locators.button.appliedFilters);
-        await expect(appliedFilters).toHaveText(`Applied (${count})`);
+        await expect(appliedFilters).toHaveText(`Applied (${expectedCount})`);
     }
 
     async clearAllFilters() {
@@ -103,10 +114,13 @@ class JobSearchPage {
         await this.page.getByRole('button', { name: 'Remove All' }).click();
     }
 
-    async verifyFiltersCleared(initialJobCount) {
+    async verifyFiltersCleared(initialJobCount, location, salary) {
 
         const appliedFilters = this.page.locator(locators.button.appliedFilters);
         await expect(appliedFilters).toBeHidden();
+
+        await expect(this.page.locator(locators.input.locationCheckbox(location))).not.toBeChecked();
+        await expect(this.page.locator(locators.input.salaryCheckbox(salary))).not.toBeChecked();
 
         const jobCards = this.page.locator(locators.jobResults.jobCards);
         await expect(jobCards).toHaveCount(initialJobCount);
