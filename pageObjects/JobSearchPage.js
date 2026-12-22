@@ -48,13 +48,14 @@ class JobSearchPage {
         await expect(this.page).toHaveURL(expectedUrl);
     }
 
-    async verifyJobResults(expectedMinimumCount) {
+    async verifyJobResults(expectedMinimumCount, expectedJobText) {
 
         const jobCards = this.page.locator(locators.jobResults.jobCards);
-        await expect(jobCards).not.toHaveCount(0);
+        await expect(jobCards.first()).toBeVisible();
+
+        await expect(jobCards.first()).toContainText(expectedJobText);
 
         const actualCount = await jobCards.count();
-        expect(actualCount).toBeGreaterThan(0);
         expect(actualCount).toBeGreaterThanOrEqual(expectedMinimumCount);
 
         return actualCount;
@@ -75,11 +76,12 @@ class JobSearchPage {
         await expect(locationCheckbox).toHaveJSProperty('checked', expectedState);
     }
 
-    async applySalaryFilter(salary, expectedState) {
+    async applySalaryFilter(salary, expectedState, expectedLabelText) {
 
         const salaryCheckbox = this.page.locator(locators.input.salaryCheckbox(salary));
 
         const salaryLabel = this.page.locator(locators.label.salaryLabel(salary));
+        await expect(salaryLabel).toContainText(expectedLabelText);
 
         if (expectedState && !(await salaryCheckbox.isChecked())) {
             await salaryLabel.click();
@@ -92,14 +94,14 @@ class JobSearchPage {
         await expect(salaryCheckbox).toHaveJSProperty('checked', expectedState);
     }
 
-    async applyFreshnessFilter(days) {
+    async applyFreshnessFilter(days, expectedText) {
 
         await this.page.locator(locators.button.freshnessFilter).scrollIntoViewIfNeeded();
         await this.page.locator(locators.button.freshnessFilter).click();
 
         await this.page.locator(locators.list.freshnessOption(days)).click();
 
-        await expect(this.page.getByRole('button', { name: `Last ${days} days` })).toBeVisible();
+        await expect(this.page.getByRole('button', { name: expectedText })).toContainText(expectedText);
     }
 
     async verifyAppliedFilterCount(expectedCount) {
@@ -111,16 +113,21 @@ class JobSearchPage {
     async clearAllFilters() {
 
         await this.page.locator(locators.button.appliedFilters).click();
+        await expect(this.page.getByRole('button', { name: 'Remove All' })).toHaveText('Remove All');
         await this.page.getByRole('button', { name: 'Remove All' }).click();
+
     }
 
-    async verifyFiltersCleared(initialJobCount, location, salary) {
+    async verifyFiltersCleared(initialJobCount, location, salary, expectedLocationText,expectedSalaryText) {
 
         const appliedFilters = this.page.locator(locators.button.appliedFilters);
         await expect(appliedFilters).toBeHidden();
 
         await expect(this.page.locator(locators.input.locationCheckbox(location))).not.toBeChecked();
         await expect(this.page.locator(locators.input.salaryCheckbox(salary))).not.toBeChecked();
+
+        await expect(this.page.locator(locators.label.locationLabel(location))).toContainText(expectedLocationText);
+        await expect(this.page.locator(locators.label.salaryLabel(salary))).toContainText(expectedSalaryText);
 
         const jobCards = this.page.locator(locators.jobResults.jobCards);
         await expect(jobCards).toHaveCount(initialJobCount);
