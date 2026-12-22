@@ -22,7 +22,9 @@ const locators = {
     },
 
     jobResults: {
-        jobCards: '.srp-jobtuple-wrapper'
+        jobCards: '.srp-jobtuple-wrapper',
+        jobTitle: 'a.title',
+        companyName: 'a.comp-name'
     }
 };
 
@@ -119,6 +121,15 @@ class JobSearchPage {
         for (let i = 0; i < totalJobs; i++) {
             await expect(jobCards.nth(i)).toBeVisible();
         }
+    }
+
+    async openFirstJob() {
+
+        const jobTitle = this.page.locator(locators.jobResults.jobTitle).first();
+
+        await expect(jobTitle).toBeVisible();
+
+        await jobTitle.click();
     }
 }
 module.exports = { JobSearchPage };
