@@ -2,7 +2,6 @@ const { expect } = require('@playwright/test');
 
 const locators = {
     input: {
-        searchInput: 'Enter skills / designations / companies',
         locationCheckbox: (location) => `input[id*="chk-${location}-city"]`,
         salaryCheckbox: (salary) => `input[id="chk-${salary}-ctcFilter-"]`
     },
@@ -12,12 +11,10 @@ const locators = {
         salaryLabel: (salary) => `label[for="chk-${salary}-ctcFilter-"]`
     },
     list: {
-        suggestion: '.suggestor-drop-layer li',
         freshnessOption: (days) => `a[data-id="filter-freshness-${days}"]`
     },
 
     button: {
-        searchButton: '.qsbSubmit',
         freshnessFilter: '#filter-freshness',
         appliedFilters: 'button[aria-controls="applied-filters"]',
         removeAll: 'button',
@@ -32,20 +29,6 @@ const locators = {
 class JobSearchPage {
     constructor(page) {
         this.page = page;
-    }
-
-    async searchJob(keyword, expectedUrl) {
-
-        const searchInput = this.page.getByRole('textbox', { name: locators.input.searchInput });
-        await expect(searchInput).toBeVisible();
-        await searchInput.fill(keyword);
-
-        const suggestion = this.page.locator(locators.list.suggestion).filter({ has: this.page.locator(`[title="${keyword}"]`) });
-
-        await suggestion.click();
-
-        await this.page.locator(locators.button.searchButton).click();
-        await expect(this.page).toHaveURL(expectedUrl);
     }
 
     async verifyJobResults(expectedMinimumCount, expectedJobText) {
@@ -118,7 +101,7 @@ class JobSearchPage {
 
     }
 
-    async verifyFiltersCleared(initialJobCount, location, salary, expectedLocationText,expectedSalaryText) {
+    async verifyFiltersCleared(initialJobCount, location, salary, expectedLocationText, expectedSalaryText) {
 
         const appliedFilters = this.page.locator(locators.button.appliedFilters);
         await expect(appliedFilters).toBeHidden();
