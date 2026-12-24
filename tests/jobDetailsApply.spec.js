@@ -7,7 +7,7 @@ let homePage;
 let jobSearchPage;
 let jobDetailsPage;
 
-test.beforeEach(async ({ page }) => {
+test.beforeAll(async ({ page }) => {
 
     homePage = new HomePage(page);
     jobSearchPage = new JobSearchPage(page);

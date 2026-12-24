@@ -16,21 +16,17 @@ const { HomePage } = require('../pageObjects/HomePage.js');
 
     test('Search Jobs and Apply Multiple Filters', async () => {
 
-        const keyword = 'QA testing';
-        const location = 'Bengaluru';
-        const salary = '10-15 Lakhs';
-        const salaryLabel = '10-15 Lakhs';
+        await homePage.searchJobAndValidate("QA testing", 'https://www.naukri.com/qa-testing-jobs?k=qa%20testing');
 
-        await homePage.searchJob(keyword, 'https://www.naukri.com/qa-testing-jobs?k=qa%20testing');
+        const initialJobCount = await jobSearchPage.verifyJobResults(1, "QA testing");
 
-        const initialJobCount = await jobSearchPage.verifyJobResults(1, keyword);
-
-        await jobSearchPage.applyLocationFilter(location, true);
-        await jobSearchPage.applySalaryFilter(salary, true, salaryLabel);
+        await jobSearchPage.applyLocationFilter('Bengaluru', true);
+        await jobSearchPage.applySalaryFilter('10-15 Lakhs', true, '10-15 Lakhs');
         await jobSearchPage.applyFreshnessFilter(3, '3 days');
 
         await jobSearchPage.verifyAppliedFilterCount(3);
 
         await jobSearchPage.clearAllFilters();
-        await jobSearchPage.verifyFiltersCleared(initialJobCount, location, salary, location, salaryLabel);
+        await jobSearchPage.verifyFiltersCleared(initialJobCount, 'Bengaluru', '10-15 Lakhs', 'Bengaluru','10-15 Lakhs');
     });
+

@@ -17,7 +17,7 @@ class HomePage {
         this.page = page;
     }
 
-    async searchJob(keyword, expectedUrl) {
+    async searchJobAndValidate(keyword, expectedUrl) {
 
         const searchInput = this.page.getByRole('textbox', { name: locators.input.searchInput });
         await expect(searchInput).toBeVisible();
